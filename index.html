@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мої витрати</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Витрати">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data:; connect-src https://api.github.com; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+/* Design: light, calm, one deep-green hero card, tinted category icons, floating tab bar with a raised "+". */
+:root {
+  --bg: #f3f5f8; --card: #ffffff; --ink: #0e1a2b; --sub: #6b7686; --line: #e6eaf0;
+  --accent: #0f8f6f; --accent-text: #0b7a5e; --on-accent: #ffffff;
+  --hero: #0c3b33; --hero-sub: #9fd8c9; --danger: #d93a35; --blue: #2f6fed;
+  --shadow: 0 8px 24px rgba(14, 26, 43, .14); --scrim: rgba(14, 26, 43, .45);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font: 16px/1.4 var(--font);
+  padding-block: 0 150px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 540px; margin: 0 auto;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+header { position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); padding: 10px 0 6px; z-index: 5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 10; }
+.month { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.month h1 { font-size: 17px; font-weight: 600; margin: 0; flex: 1; text-align: center; min-width: 0; }
+.icon-btn { width: 44px; height: 44px; border-radius: 14px; font-size: 20px; display: grid; place-items: center; color: var(--ink); }
+.icon-btn[disabled] { opacity: .25; }
+
+.hero { background: var(--hero); color: #fff; border-radius: 26px; padding: 18px 18px 16px; margin-top: 8px; }
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.hl { font-size: 12px; color: var(--hero-sub); }
+.hs { font-size: 38px; font-weight: 600; letter-spacing: -1.2px; line-height: 1.1; margin-top: 4px; overflow-wrap: anywhere; }
+.hplus { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .14); display: grid; place-items: center; font-size: 22px; color: #fff; flex: none; }
+.hstats { display: flex; gap: 8px; margin-top: 14px; }
+.hst { flex: 1; min-width: 0; background: rgba(255, 255, 255, .1); border-radius: 16px; padding: 9px 12px; }
+.hv { font-size: 15px; font-weight: 600; margin-top: 1px; }
+
+.sec-title { font-size: 13px; color: var(--sub); font-weight: 500; margin: 22px 4px 8px; display: flex; justify-content: space-between; gap: 8px; }
+.card { background: var(--card); border-radius: 22px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; min-height: 60px; }
+.row + .row { border-top: 1px solid var(--line); }
+.mid { flex: 1; min-width: 0; }
+.ic { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; flex: none; font-weight: 600; }
+.ic.sm { width: 32px; height: 32px; border-radius: 11px; font-size: 17px; }
+.cat { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.note { color: var(--sub); font-size: 13px; overflow-wrap: anywhere; }
+.amt { font-weight: 600; font-size: 15px; white-space: nowrap; }
+.pct { color: var(--sub); font-size: 13px; width: 48px; text-align: right; }
+
+.swipe { position: relative; overflow: hidden; }
+.swipe + .swipe { border-top: 1px solid var(--line); }
+.swipe .inner { position: relative; background: var(--card); touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; }
+.swipe .row + .row { border-top: 0; }
+.acts { position: absolute; top: 0; right: 0; bottom: 0; width: 152px; display: flex; }
+.acts button { flex: 1; color: #fff; font-weight: 600; font-size: 14px; }
+.a-edit { background: var(--blue); }
+.a-del { background: var(--danger); }
+
+.empty { text-align: center; color: var(--sub); padding: 40px 16px; }
+.empty .ic { width: 64px; height: 64px; border-radius: 22px; font-size: 30px; margin: 0 auto 12px; background: #e3f4ee; color: var(--accent); }
+.empty b { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
+.hint { text-align: center; color: var(--sub); font-size: 13px; margin: 14px 0 0; }
+
+.pie-wrap { display: grid; place-items: center; padding: 16px 0 14px; }
+.pie { width: min(230px, 64vw); height: auto; }
+.leg { width: 100%; text-align: left; }
+.leg.sel { background: #eef7f3; box-shadow: inset 3px 0 0 var(--accent); }
+
+.drow { display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; align-items: center; gap: 10px; padding: 11px 14px; width: 100%; text-align: left; }
+.drow + .drow { border-top: 1px solid var(--line); }
+.drow .d { font-weight: 600; font-size: 14px; }
+.drow .d small { display: block; color: var(--sub); font-weight: 400; font-size: 12px; }
+.drow .a { text-align: right; font-weight: 600; font-size: 14px; }
+.bar { height: 10px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+.drow.sel { background: #eef7f3; box-shadow: inset 3px 0 0 var(--accent); }
+.drow.today .d { color: var(--accent-text); }
+
+.tabbar { position: fixed; left: 50%; transform: translateX(-50%); width: min(calc(100% - 16px), 540px);
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 84px; background: var(--card); border-radius: 42px;
+  display: grid; grid-template-columns: 1fr 1fr 108px 1fr 1fr; align-items: center; box-shadow: var(--shadow); z-index: 20; }
+.tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8a94a3; font-size: 13px; font-weight: 500; height: 100%; }
+.tabbar button i { font-size: 30px; }
+.tabbar button.on { color: var(--accent-text); }
+.tabbar .plus { height: 88px; width: 88px; margin: -40px auto 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 6px solid var(--bg); box-shadow: 0 9px 22px rgba(15, 143, 111, .45); }
+.tabbar .plus i { font-size: 44px; }
+.tabbar .plus:active { transform: scale(.94); }
+
+.overlay { position: fixed; inset: 0; background: var(--scrim); z-index: 50; display: flex; align-items: flex-end; justify-content: center; overflow-y: auto; }
+.sheet { background: var(--card); width: 100%; max-width: 540px; border-radius: 28px 28px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px)); max-height: 94vh; overflow-y: auto; }
+.overlay.kb .sheet { margin-bottom: 290px; }
+.sheet.tall { height: calc(100dvh - 40px - env(safe-area-inset-top, 0px)); max-height: none; display: flex; flex-direction: column; padding-bottom: calc(26px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+.overlay.kb .sheet.tall { height: calc(100dvh - 340px); }
+.sheet.tall .keypad { flex: 1; min-height: 0; grid-auto-rows: 1fr; gap: 10px; margin-top: 4px; }
+.sheet.tall .key { height: auto; min-height: 0; font-size: 32px; border-radius: 18px; }
+.sheet.tall .btn { padding: 20px; font-size: 19px; border-radius: 18px; }
+.sheet.tall .btns { margin-top: 14px; flex: none; }
+.sheet.tall .amt-disp { font-size: 64px; margin: 4px 0 10px; }
+.sheet.tall .chip, .sheet.tall .note-in { min-height: 52px; }
+.cbody { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.sheet.tall .cgrid { gap: 10px; }
+.sheet.tall .ctile { min-height: 116px; border-radius: 20px; }
+.sheet.tall .ctile .ic { width: 54px; height: 54px; font-size: 30px; border-radius: 17px; }
+.sheet.tall .ctile .cn { font-size: 15px; }
+.sheet.tall .newrow { flex: none; padding: 16px; font-size: 16px; margin-top: 12px; }
+.grab { width: 38px; height: 4px; border-radius: 2px; background: #d5dae1; margin: 0 auto 10px; }
+.s-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.s-title { font-size: 15px; font-weight: 600; color: var(--sub); }
+.x { width: 36px; height: 36px; border-radius: 50%; background: var(--bg); color: var(--sub); display: grid; place-items: center; font-size: 18px; }
+.s-sub { color: var(--sub); text-align: center; margin: 0 0 14px; font-size: 14px; }
+.amt-disp { text-align: center; font-size: 52px; font-weight: 600; letter-spacing: -2px; line-height: 1.15; margin: 2px 0 8px; overflow-wrap: anywhere; }
+.amt-disp.empty-v { color: #b6bdc8; }
+.caret { display: inline-block; width: 2px; height: .8em; background: var(--accent); vertical-align: -.08em; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.chips { display: flex; gap: 8px; margin-bottom: 10px; }
+.chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border-radius: 14px; padding: 0 14px; min-height: 46px; font-size: 14px; font-weight: 500; overflow: hidden; }
+.chip i { color: var(--accent); font-size: 18px; }
+.chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+.note-in { flex: 1; min-width: 0; font: inherit; font-size: 15px; background: var(--bg); border: 0; border-radius: 14px; padding: 0 14px; min-height: 46px; color: var(--ink); }
+.note-in::placeholder { color: #8a94a3; }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.key { height: 50px; border-radius: 14px; background: var(--bg); font-size: 22px; font-weight: 500; display: grid; place-items: center; }
+.key:active { background: #e3e8ef; }
+.btn { display: block; width: 100%; padding: 15px; border-radius: 16px; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 600; text-align: center; }
+.btn.ghost { background: var(--bg); color: var(--ink); font-size: 15px; }
+.btns { display: grid; gap: 8px; margin-top: 12px; }
+.err { color: var(--danger); font-size: 13px; text-align: center; margin: 0 0 8px; }
+
+.cgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ctile { border-radius: 18px; padding: 12px 4px; background: var(--bg); border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 94px; }
+.ctile .ic { width: 44px; height: 44px; border-radius: 14px; font-size: 24px; }
+.ctile .cn { font-weight: 500; font-size: 13px; text-align: center; overflow-wrap: anywhere; line-height: 1.2; }
+.ctile.sel { border-color: var(--accent); background: #eef7f3; }
+.ctile:active { transform: scale(.97); }
+.newrow { display: block; width: 100%; margin-top: 10px; padding: 13px; border: 1.5px dashed #c3cad5; border-radius: 16px; color: var(--sub); font-size: 14px; text-align: center; }
+.btn.off { background: #dfe5ea; color: #8a94a3; }
+.chips3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.src { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 16px; background: var(--bg); border: 2px solid transparent; font-size: 13px; font-weight: 500; }
+.src.sel { border-color: var(--accent); background: #fff; }
+.inline-add { display: flex; gap: 8px; margin-top: 12px; }
+.inline-add input { flex: 1; min-width: 0; font: inherit; font-size: 15px; background: var(--bg); border: 0; border-radius: 14px; padding: 0 14px; min-height: 48px; color: var(--ink); }
+.inline-add .btn { width: auto; padding: 0 18px; font-size: 15px; }
+.manage-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.manage-row + .manage-row { border-top: 1px solid var(--line); }
+.manage-row .nm { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.del { width: 40px; height: 40px; border-radius: 12px; color: var(--sub); display: grid; place-items: center; font-size: 18px; flex: none; }
+.del.confirm { width: auto; padding: 0 12px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 600; }
+textarea.csv { width: 100%; height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; background: var(--bg); color: var(--ink); border: 0; border-radius: 12px; padding: 10px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(70px + env(safe-area-inset-top, 0px)); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; z-index: 60; max-width: 90vw; text-align: center; }
+.banner { background: var(--card); border-radius: 18px; padding: 16px; margin-top: 12px; color: var(--sub); }
+@media (prefers-reduced-motion: no-preference) { .sheet { animation: up .22s ease-out; } @keyframes up { from { transform: translateY(24px); opacity: 0; } } }
+
+#vyErr { position: fixed; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 70; background: #fff4f3; color: #b4231f; border: 1px solid #f2b8b5; border-radius: 14px; padding: 12px 14px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow); }
+#key { border: 0; padding: 0; width: min(92vw, 420px); border-radius: 24px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+#key::backdrop { background: var(--scrim); }
+#keyForm { padding: 24px 20px 22px; }
+#keyForm h2 { margin: 0; font-size: 21px; outline: 0; }
+#keyForm p { margin: 8px 0 16px; color: var(--sub); font-size: 15px; }
+#keyForm #keyErr { margin: 12px 0 0; color: var(--danger); font-weight: 600; font-size: 14px; }
+#keyText { width: 100%; height: 54px; padding: 0 16px; border: 2px solid transparent; border-radius: 16px; background: var(--bg); font-size: 17px; color: var(--ink); }
+#keyText:focus { outline: 0; border-color: var(--accent); }
+#keySave { width: 100%; min-height: 54px; margin-top: 14px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 700; font-size: 17px; }
+</style>
+</head>
+<body>
+<header>
+  <div id="expHead" class="month">
+    <button class="icon-btn" data-act="prev" aria-label="Попередній місяць"><i class="ti ti-chevron-left"></i></button>
+    <h1 id="monthLabel"></h1>
+    <button class="icon-btn" data-act="next" id="nextBtn" aria-label="Наступний місяць"><i class="ti ti-chevron-right"></i></button>
+  </div>
+  <div id="earnHead" class="month" hidden>
+    <button class="icon-btn" data-act="eprev" aria-label="Попередній тиждень"><i class="ti ti-chevron-left"></i></button>
+    <h1 id="earnLabel"></h1>
+    <button class="icon-btn" data-act="enext" id="earnNext" aria-label="Наступний тиждень"><i class="ti ti-chevron-right"></i></button>
+  </div>
+</header>
+<main id="app"></main>
+<nav class="tabbar" aria-label="Навігація">
+  <button data-act="nav" data-n="list" id="nvList"><i class="ti ti-home-2"></i><span>Витрати</span></button>
+  <button data-act="nav" data-n="stats" id="nvStats"><i class="ti ti-chart-pie"></i><span>Статистика</span></button>
+  <button class="plus" data-act="plusbtn" aria-label="Додати"><i class="ti ti-plus"></i></button>
+  <button data-act="nav" data-n="earn" id="nvEarn"><i class="ti ti-wallet"></i><span>Заробіток</span></button>
+  <button data-act="manage"><i class="ti ti-dots"></i><span>Ще</span></button>
+</nav>
+<div id="overlay" class="overlay" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<div id="vyErr" role="alert" hidden></div>
+<dialog id="key" aria-labelledby="keyTitle">
+  <form id="keyForm" novalidate>
+    <h2 id="keyTitle" tabindex="-1">Вставте ключ від GitHub</h2>
+    <p>Це потрібно лише раз. Ключ залишиться тільки в цьому браузері.</p>
+    <input type="password" id="keyText" aria-label="Ключ від GitHub" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p id="keyErr" role="alert" hidden></p>
+    <button type="submit" id="keySave">Готово</button>
+  </form>
+</dialog>
+
+<script>
+// Зберігає дані програми у файлі data.json закритого сховища GitHub (vytraty-data).
+// Програма бачить той самий інтерфейс, що й раніше (window.claude.use('db')), тому сама вона не змінена.
+// Кожна зміна одразу лягає в пам'ять телефона й у чергу, а черга відправляється в GitHub.
+// Файл ніколи не створюється з нуля: якщо його немає чи він зіпсований, програма показує помилку й нічого не пише.
+{
+const DATA_REPO = 'vytraty-data', FILE = 'data.json', API = window.TEST_API || 'https://api.github.com';
+const SETS = ['categories', 'expenses', 'earnings'];
+const owner = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : (window.TEST_OWNER || 'netstark');
+const repo = `${owner}/${DATA_REPO}`;
+
+const load = (key, or) => { try { return JSON.parse(localStorage.getItem('vy-' + key)) ?? or; } catch { return or; } };
+const keep = (key, value) => { try { localStorage.setItem('vy-' + key, JSON.stringify(value)); } catch {} };
+
+let token = load('token', '');
+let base = load('base', null);      // останній відомий вміст файла
+let sha = load('sha', null);        // його версія
+let pending = load('pending', []);  // зміни, яких у GitHub ще немає: { c, id, t: 'set' | 'update' | 'del', d }
+const listeners = [];
+
+const isMap = x => x && typeof x === 'object' && !Array.isArray(x);
+const valid = x => isMap(x) && SETS.every(s => isMap(x[s]));
+function merge(into, from) {
+  for (const k in from) {
+    if (isMap(from[k]) && isMap(into[k])) merge(into[k], from[k]);
+    else into[k] = from[k];
+  }
+}
+// Зміни накладаються на свіжий вміст, тому чужі записи й невідомі поля лишаються цілими
+function applied(data, ops) {
+  const out = structuredClone(data);
+  for (const { c, id, t, d } of ops) {
+    if (!out[c]) continue;
+    if (t === 'del') delete out[c][id];
+    else if (t === 'set') out[c][id] = structuredClone(d);
+    else if (out[c][id]) merge(out[c][id], structuredClone(d));
+  }
+  return out;
+}
+// Якщо файла ще не було прочитано, показувати нічого
+if (base && !valid(base)) { base = null; sha = null; keep('base', null); keep('sha', null); }
+let view = base ? applied(base, pending) : null;
+const emit = () => { if (base) view = applied(base, pending); for (const l of listeners) l(); };
+
+const encode = text => {
+  const bytes = new TextEncoder().encode(text);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return btoa(s);
+};
+const fail = (code, message = code) => Object.assign(new Error(message), { code });
+
+async function call(path, opts = {}, key = token, accept = 'application/vnd.github+json') {
+  let res;
+  try {
+    res = await fetch(API + path, { ...opts, cache: 'no-store', headers: { Accept: accept, Authorization: 'Bearer ' + key } });
+  } catch { throw fail('offline'); }
+  if (res.status === 401) throw fail('key');
+  return res;
+}
+
+// Спершу версія файла, потім вміст: якщо файл тим часом змінився, запис з цією версією буде відхилено, а не затре чужі зміни.
+// Вміст читаємо як сирий файл, тому розмір понад 1 МБ не заважає.
+async function entryOf() {
+  const dir = await call(`/repos/${repo}/contents`);
+  if (dir.status === 404) throw fail('missing');
+  if (!dir.ok) throw fail('server', dir.status);
+  const list = await dir.json();
+  const entry = Array.isArray(list) ? list.find(f => f.name === FILE && f.type === 'file') : null;
+  if (!entry) throw fail('missing');
+  return entry;
+}
+async function pull() {
+  const entry = await entryOf();
+  const res = await call(`/repos/${repo}/contents/${FILE}`, {}, token, 'application/vnd.github.raw+json');
+  if (res.status === 404) throw fail('missing');
+  if (!res.ok) throw fail('server', res.status);
+  let next;
+  try { next = JSON.parse(await res.text()); } catch { throw fail('broken'); }
+  if (!valid(next)) throw fail('broken');
+  base = next;
+  sha = entry.sha;
+  keep('base', base);
+  keep('sha', sha);
+}
+
+async function push() {
+  for (let tries = 0; pending.length; tries++) {
+    // Перед записом переконуємось, що файл на місці й не змінився; інакше беремо свіжий (або зупиняємось, якщо його немає)
+    if (!base || !sha || (await entryOf()).sha !== sha) await pull();
+    const n = pending.length, next = applied(base, pending.slice(0, n));
+    const body = JSON.stringify({ message: 'Оновлення', content: encode(JSON.stringify(next, null, 2) + '\n'), sha });
+    // keepalive дає дописати зміни, навіть якщо програму щойно згорнули
+    const res = await call(`/repos/${repo}/contents/${FILE}`, { method: 'PUT', body, keepalive: body.length < 60000 });
+    if (res.ok) {
+      base = next;
+      sha = (await res.json()).content.sha;
+      pending = pending.slice(n);
+      keep('base', base);
+      keep('sha', sha);
+      keep('pending', pending);
+      tries = 0;
+    } else if ((res.status === 409 || res.status === 422) && tries < 5) {
+      // Файл тим часом змінився: беремо свіжий і накладаємо свої зміни знову
+      await pull();
+    } else throw fail(res.status === 404 || res.status === 403 ? 'access' : 'server', res.status);
+  }
+}
+
+const $ = id => document.getElementById(id);
+const note = text => { $('vyErr').textContent = text; $('vyErr').hidden = !text; };
+let busy = null, again = false, timer = 0, told = '';
+const say = text => { if (told !== text) { told = text; if (text) window.vyToast?.(text); } };
+function sync(fresh = true) {
+  clearTimeout(timer);
+  if (!token) return Promise.resolve();
+  if (busy) { again = true; return busy; }
+  busy = (async () => {
+    try {
+      if (fresh || !base) await pull();
+      await push();
+      say('');
+      note('');
+    } catch (e) {
+      if (e.code === 'key') askKey('Ключ більше не діє. Створіть новий і вставте його сюди.');
+      else if (e.code === 'access') askKey('Цей ключ не може зберігати витрати. Потрібен дозвіл Contents: Read and write лише для vytraty-data.');
+      else if (e.code === 'missing') note('Файл data.json у сховищі vytraty-data не знайдено. Нічого не змінено й не створено. Нові записи чекають на телефоні.');
+      else if (e.code === 'broken') note('Файл data.json порожній або пошкоджений. Нічого не змінено. Нові записи чекають на телефоні.');
+      else if (e.code === 'offline') { if (pending.length) say('Немає інтернету. Зміни збережено на телефоні, відправлю пізніше.'); }
+      else say(pending.length ? 'GitHub не відповідає. Зміни збережено на телефоні, відправлю пізніше.' : 'Не вдалося прочитати дані з GitHub.');
+    } finally {
+      busy = null;
+      emit();
+      if (again) { again = false; if (pending.length) timer = setTimeout(sync, 500, false); }
+    }
+  })();
+  return busy;
+}
+function change(op) {
+  pending.push(op);
+  keep('pending', pending);
+  emit();
+  // Кілька швидких записів підуть одним оновленням
+  clearTimeout(timer);
+  timer = setTimeout(sync, 1200, false);
+  return Promise.resolve();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (pending.length) sync(false); } else sync(); });
+addEventListener('online', () => sync());
+setInterval(() => { if (!document.hidden) sync(); }, 60000);
+
+// Ключ вводять один раз; він лежить лише в пам'яті цього браузера
+let opened;
+const ready = new Promise(done => { opened = done; });
+function askKey(text = '') {
+  $('keyErr').textContent = text;
+  $('keyErr').hidden = !text;
+  if (!$('key').open) $('key').showModal();
+}
+$('key').oncancel = e => e.preventDefault();
+$('keyForm').onsubmit = async e => {
+  e.preventDefault();
+  const value = $('keyText').value.trim();
+  if (!value) return askKey('Вставте ключ.');
+  $('keySave').disabled = true;
+  try {
+    const res = await call(`/repos/${repo}`, {}, value);
+    if (res.status === 404) return askKey(`Ключ не бачить сховища ${DATA_REPO}. Перевірте, чи вибрали його, коли створювали ключ.`);
+    if (!res.ok) return askKey('GitHub не відповідає. Спробуйте ще раз.');
+    token = value;
+    keep('token', token);
+    $('keyText').value = '';
+    $('key').close();
+    told = '';
+    await sync();
+    opened();
+  } catch (e) {
+    askKey(e.code === 'offline' ? 'Немає інтернету. Спробуйте ще раз.' : 'GitHub не прийняв ключ. Скопіюйте його ще раз повністю.');
+  } finally { $('keySave').disabled = false; }
+};
+
+const newId = () => { const a = crypto.getRandomValues(new Uint8Array(20)); return Array.from(a, b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''); };
+const setOf = path => { const c = String(path).split('/')[0]; if (!SETS.includes(c)) throw new Error('Невідома колекція ' + c); return c; };
+const docRef = (c, id) => ({
+  id,
+  set: d => change({ c, id, t: 'set', d: structuredClone(d) }),
+  update: d => change({ c, id, t: 'update', d: structuredClone(d) }),
+  delete: () => change({ c, id, t: 'del' }),
+});
+const db = {
+  collection(path) {
+    const c = setOf(path);
+    return {
+      doc: (id = newId()) => docRef(c, id),
+      add: d => { const id = newId(); return change({ c, id, t: 'set', d: structuredClone(d) }).then(() => ({ id })); },
+      onSnapshot(fn) {
+        let last = '';
+        const tell = () => {
+          if (!view) return;
+          const text = JSON.stringify(view[c]);
+          if (text === last) return;
+          last = text;
+          fn({ metadata: { fromCache: false }, docs: Object.entries(JSON.parse(text)).map(([id, d]) => ({ id, exists: true, data: () => structuredClone(d) })) });
+        };
+        listeners.push(tell);
+        queueMicrotask(tell);
+      },
+    };
+  },
+  doc(path) { const [c, id] = String(path).split('/'); setOf(c); return docRef(c, id); },
+};
+const downloads = {
+  async save({ filename, data }) {
+    const file = new File([data], filename, { type: 'text/csv' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { throw fail(e.name === 'AbortError' ? 'declined' : 'failed'); }
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+  },
+};
+window.claude = { ready, use: async name => ({ db, downloads })[name] || null };
+navigator.storage?.persist?.().catch(() => {});
+
+if (!token) askKey();
+else if (base) { opened(); sync(); }
+else sync().then(opened);
+}
+</script>
+
+<script>
+(function () {
+  var PALETTE = ['#2f6fed', '#e5484d', '#f5a524', '#17a673', '#8e4ec6', '#12a5b8', '#e5668f', '#8a9a2a', '#d9622b', '#5b6b7f'];
+  var db = null, cats = [], exps = [];
+  var loadedExps = false, dbFailed = false;
+  var view = 'list', pendingDel = null, selCat = null;
+  var draft = { cents: 0, note: '', date: '' }, editId = null, editDate = '', amtStr = '';
+  var section = 'exp', earns = [], loadedEarns = false, draftE = { cents: 0, src: 'Uber', date: '' }, editEarnId = null, editEarnDate = '', lastSrc = 'Uber', csvKind = 'exp';
+  var SRC = { 'Uber': '#1c1c1e', 'Lyft': '#e0409a', 'Інше': '#5b6b7f' };
+  var mode = null, pickId = '', newOpen = false;
+  var $ = function (s) { return document.querySelector(s); };
+  var app = $('#app'), overlay = $('#overlay');
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  function money(cents) { return usd.format(cents / 100); }
+  function ymOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  var month = ymOf(new Date());
+  function dateStr(d) { return ymOf(d) + '-' + String(d.getDate()).padStart(2, '0'); }
+  function todayStr() { return dateStr(new Date()); }
+  function tsFromDate(s) {
+    if (s === todayStr()) return Date.now();
+    var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0).getTime();
+  }
+  function shiftMonth(ym, n) { var p = ym.split('-'); return ymOf(new Date(+p[0], +p[1] - 1 + n, 1)); }
+  function monthName(ym) {
+    var p = ym.split('-'), s = new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function parseAmount(str) {
+    var v = parseFloat(String(str).replace(/\s/g, '').replace(',', '.'));
+    if (!isFinite(v) || v <= 0 || v > 10000000) return 0;
+    return Math.round(v * 100);
+  }
+  function centsToStr(c) { return c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2).replace(/0$/, ''); }
+  var toastTimer;
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2200);
+  }
+
+  /* ---------- icons ---------- */
+  var ICONS = [
+    [/оренд|хат|дім|дом|житл|квартир|rent|home|комунал/, 'home'],
+    [/бензин|пальн|заправ|gas|fuel/, 'gas-station'],
+    [/каф|ресторан|їж|еда|кава|обід|food|піц|бургер/, 'coffee'],
+    [/машин|авто|car|ремонт|мийк|сто\b|страхув/, 'car'],
+    [/продукт|супермаркет|grocer|магазин|маркет/, 'shopping-cart'],
+    [/одяг|шопінг|shop|взутт/, 'shopping-bag'],
+    [/здоров|аптек|лікар|health|медик/, 'heart'],
+    [/розваг|кіно|гра|fun|movie|бар/, 'movie'],
+    [/телефон|зв.яз|інтернет|phone|мобіл/, 'phone'],
+    [/підписк|subscr|netflix|spotify/, 'repeat'],
+    [/подорож|travel|готел|літак|квитк/, 'plane'],
+    [/спорт|gym|зал/, 'barbell'],
+    [/податк|tax|штраф/, 'receipt'],
+    [/подарун|gift/, 'gift'],
+    [/діти|дитин|школ|навчан/, 'school']
+  ];
+  function iconFor(name) {
+    var n = String(name || '').toLowerCase();
+    for (var i = 0; i < ICONS.length; i++) if (ICONS[i][0].test(n)) return ICONS[i][1];
+    return 'tag';
+  }
+  var EMO = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*/gu;
+  var EMO_MAP = { 'оренда': '🏠', 'бензин': '⛽', 'продукти': '🥑', 'підписки': '📺', 'спорт': '🏋️', 'кафе': '☕', 'машина': '🚘', 'тая': '💛', 'інше': '✨' };
+  function emojiOf(name) { var k = plainName(name).toLowerCase(); if (EMO_MAP[k]) return EMO_MAP[k]; var m = String(name || '').match(EMO); return m ? m[0] : ''; }
+  function plainName(name) { var s = String(name || '').replace(EMO, '').replace(/️/g, '').replace(/\s+/g, ' ').trim(); return s || String(name || ''); }
+  function iconBox(color, name, cls) {
+    var c = color || '#5b6b7f', em = emojiOf(name);
+    return '<span class="ic ' + (cls || '') + '" style="background:' + esc(c) + '22;color:' + esc(c) + '">' + (em ? esc(em) : '<i class="ti ti-' + iconFor(name) + '"></i>') + '</span>';
+  }
+  function srcBox(src, cls) {
+    var c = SRC[src] || '#5b6b7f';
+    return '<span class="ic ' + (cls || '') + '" style="background:' + c + '1f;color:' + c + '">' + esc(String(src || 'І').charAt(0)) + '</span>';
+  }
+
+  /* ---------- chrome ---------- */
+  function syncChrome() {
+    var e = section === 'earn';
+    $('#expHead').hidden = e; $('#earnHead').hidden = !e;
+    $('#nvList').classList.toggle('on', !e && view === 'list');
+    $('#nvStats').classList.toggle('on', !e && view === 'stats');
+    $('#nvEarn').classList.toggle('on', e);
+  }
+  function hero(label, amount, stats, plusAct) {
+    return '<div class="hero"><div class="hero-top"><div style="min-width:0"><div class="hl">' + label + '</div><div class="hs num">' + amount + '</div></div>' +
+      '<button class="hplus" data-act="' + plusAct + '" aria-label="Додати"><i class="ti ti-plus"></i></button></div>' +
+      (stats.length ? '<div class="hstats">' + stats.map(function (s) { return '<div class="hst"><div class="hl">' + esc(s[0]) + '</div><div class="hv num">' + s[1] + '</div></div>'; }).join('') + '</div>' : '') + '</div>';
+  }
+
+  /* ---------- main render ---------- */
+  function monthExps() { return exps.filter(function (e) { return e.ym === month; }); }
+
+  function render() {
+    openEl = null;
+    syncChrome();
+    if (section === 'earn') { renderEarn(); return; }
+    $('#monthLabel').textContent = monthName(month);
+    $('#nextBtn').disabled = month >= ymOf(new Date());
+    if (dbFailed) {
+      app.innerHTML = '<div class="banner">Сховище даних недоступне. Увійдіть в акаунт Claude і відкрийте сторінку знову, щоб витрати зберігалися.</div>';
+      return;
+    }
+    if (!loadedExps) { app.innerHTML = '<div class="empty">Завантаження…</div>'; return; }
+    var list = monthExps();
+    var total = list.reduce(function (s, e) { return s + e.cents; }, 0);
+    var html = '';
+    if (view === 'list') {
+      var now = new Date(), isCur = month === ymOf(now), p = month.split('-');
+      var daysN = isCur ? now.getDate() : new Date(+p[0], +p[1], 0).getDate();
+      var todaySum = list.filter(function (e) { return dateStr(new Date(e.ts)) === todayStr(); }).reduce(function (s, e) { return s + e.cents; }, 0);
+      html += hero('Витрати за місяць', money(total), [
+        isCur ? ['Сьогодні', money(todaySum)] : ['Записів', String(list.length)],
+        ['У середньому за день', money(Math.round(total / daysN))]
+      ], 'add');
+    }
+    if (!list.length) {
+      html += '<div class="empty"><div class="ic"><i class="ti ti-receipt"></i></div><b>У цьому місяці витрат немає</b>Натисніть «+», щоб додати першу.</div>';
+    } else if (view === 'list') {
+      html += renderList(list);
+    } else {
+      html += renderStats(list, total);
+    }
+    app.innerHTML = html;
+  }
+
+  function renderList(list) {
+    var groups = {}, order = [];
+    list.sort(function (a, b) { return b.ts - a.ts; }).forEach(function (e) {
+      var d = new Date(e.ts), k = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+      if (!groups[k]) { groups[k] = { ts: e.ts, items: [] }; order.push(k); }
+      groups[k].items.push(e);
+    });
+    return order.map(function (k) {
+      var g = groups[k], sum = g.items.reduce(function (s, e) { return s + e.cents; }, 0);
+      var label = new Date(g.ts).toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' });
+      return '<div class="sec-title"><span>' + esc(label) + '</span><span class="num">' + money(sum) + '</span></div><div class="card">' +
+        g.items.map(function (e) {
+          var id = esc(e.id);
+          return '<div class="swipe"><div class="acts"><button class="a-edit" data-act="edit" data-id="' + id + '">Змінити</button><button class="a-del" data-act="del" data-id="' + id + '">Видалити</button></div>' +
+            '<div class="row inner">' + iconBox(e.color, e.cat) + '<div class="mid"><div class="cat">' + esc(plainName(e.cat) || 'Без категорії') + '</div>' +
+            (e.note ? '<div class="note">' + esc(e.note) + '</div>' : '') + '</div><div class="amt num">' + money(e.cents) + '</div></div></div>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+
+  function renderStats(list, total) {
+    var map = {}, arr = [];
+    list.forEach(function (e) {
+      var k = e.cat || 'Без категорії';
+      if (!map[k]) { map[k] = { name: k, color: e.color || '#5b6b7f', cents: 0 }; arr.push(map[k]); }
+      map[k].cents += e.cents;
+    });
+    arr.sort(function (a, b) { return b.cents - a.cents; });
+    var R = 72, C = 2 * Math.PI * R, off = 0, circles = '';
+    arr.forEach(function (c) {
+      var len = c.cents / total * C, shown = arr.length > 1 ? Math.max(len - 2, 0.5) : len;
+      circles += '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="' + esc(c.color) + '" stroke-width="26" stroke-dasharray="' + shown + ' ' + (C - shown) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 100 100)"/>';
+      off += len;
+    });
+    var svg = '<svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Кругова діаграма витрат за категоріями">' + circles +
+      '<text x="100" y="94" text-anchor="middle" font-size="12" fill="#6b7686">Разом</text>' +
+      '<text x="100" y="118" text-anchor="middle" font-size="22" font-weight="600" fill="#0e1a2b">' + money(total) + '</text></svg>';
+    var legend = arr.map(function (c) {
+      var pct = Math.round(c.cents / total * 1000) / 10;
+      return '<button class="row leg' + (selCat === c.name ? ' sel' : '') + '" data-act="statcat" data-name="' + esc(c.name) + '">' + iconBox(c.color, c.name, 'sm') +
+        '<div class="mid cat">' + esc(plainName(c.name)) + '</div><div class="pct num">' + pct.toString().replace('.', ',') + '%</div><div class="amt num">' + money(c.cents) + '</div></button>';
+    }).join('');
+    var detail = '';
+    var sel = arr.filter(function (c) { return c.name === selCat; })[0];
+    if (sel) {
+      var items = list.filter(function (e) { return (e.cat || 'Без категорії') === sel.name; }).sort(function (a, b) { return b.ts - a.ts; });
+      detail = '<div class="sec-title"><span>' + esc(plainName(sel.name)) + ' · ' + items.length + '</span><span class="num">' + money(sel.cents) + '</span></div><div class="card">' +
+        items.map(function (e) {
+          var ds = new Date(e.ts).toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' });
+          return '<div class="row"><div class="mid"><div class="cat">' + esc(ds) + '</div>' + (e.note ? '<div class="note">' + esc(e.note) + '</div>' : '') + '</div><div class="amt num">' + money(e.cents) + '</div></div>';
+        }).join('') + '</div>';
+    } else {
+      detail = '<p class="hint">Натисніть на категорію, щоб побачити її витрати.</p>';
+    }
+    return '<div class="pie-wrap">' + svg + '</div><div class="card">' + legend + '</div>' + detail;
+  }
+
+  /* ---------- sheets ---------- */
+  function openSheet(m) { mode = m; overlay.hidden = false; renderSheet(); }
+  function closeSheet() { mode = null; editId = null; editEarnId = null; overlay.hidden = true; overlay.className = 'overlay'; overlay.innerHTML = ''; }
+
+  function dateLabel(s) {
+    if (s === todayStr()) return 'Сьогодні';
+    if (s === addDays(todayStr(), -1)) return 'Вчора';
+    return parseD(s).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+  }
+  function keypadHtml() {
+    var k = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'bs'];
+    return '<div class="keypad">' + k.map(function (x) {
+      return '<button class="key" data-act="key" data-k="' + x + '"' + (x === 'bs' ? ' aria-label="Стерти"' : '') + '>' + (x === 'bs' ? '<i class="ti ti-backspace"></i>' : x === '.' ? ',' : x) + '</button>';
+    }).join('') + '</div>';
+  }
+  function ampDisp() { return '<div class="amt-disp' + (amtStr ? '' : ' empty-v') + '" id="amtDisp">$<span id="amtNum">' + esc(amtStr || '0') + '</span><i class="caret"></i></div>'; }
+  function dateChip(id, value) {
+    return '<label class="chip"><i class="ti ti-calendar"></i><span id="dtLabel">' + esc(dateLabel(value)) + '</span><input id="' + id + '" type="date" max="' + todayStr() + '" value="' + esc(value) + '" aria-label="Дата"></label>';
+  }
+
+  function renderSheet() {
+    if (mode === 'add') {
+      overlay.innerHTML = '<div class="sheet tall" role="dialog" aria-label="Витрата"><div class="grab"></div>' +
+        '<div class="s-head"><div class="s-title">' + (editId ? 'Змінити витрату' : 'Нова витрата') + '</div><button class="x" data-act="close" aria-label="Закрити"><i class="ti ti-x"></i></button></div>' +
+        ampDisp() +
+        '<div class="chips">' + dateChip('dt', draft.date || todayStr()) + '<input class="note-in" id="note" type="text" placeholder="Опис, якщо треба" autocomplete="off" enterkeyhint="done" maxlength="120" value="' + esc(draft.note) + '"></div>' +
+        '<div id="addErr" class="err" hidden>Введіть суму більше нуля.</div>' + keypadHtml() +
+        '<div class="btns"><button class="btn" data-act="ok">OK</button></div></div>';
+    } else if (mode === 'cat') {
+      var body = cats.length
+        ? '<div class="cgrid">' + cats.map(function (c) { return '<button class="ctile' + (pickId === c.id ? ' sel' : '') + '" data-act="pick" data-id="' + esc(c.id) + '">' + iconBox(c.color, c.name) + '<span class="cn">' + esc(plainName(c.name)) + '</span></button>'; }).join('') + '</div>'
+        : '<p class="s-sub">Категорій ще немає. Створіть першу, і витрата запишеться в неї.</p>';
+      var keep = ($('#newCat') || {}).value || '';
+      var picked = cats.filter(function (c) { return c.id === pickId; })[0];
+      overlay.innerHTML = '<div class="sheet tall" role="dialog" aria-label="Категорія"><div class="grab"></div>' +
+        '<div class="s-head"><div class="s-title">' + esc(dateLabel(draft.date || todayStr())) + (draft.note ? ' · ' + esc(draft.note) : '') + '</div><button class="x" data-act="back" aria-label="Назад"><i class="ti ti-arrow-left"></i></button></div>' +
+        '<div class="amt-disp" style="font-size:44px;margin-bottom:0">' + money(draft.cents) + '</div><p class="s-sub">Оберіть категорію</p><div class="cbody">' + body + '</div>' +
+        (newOpen || !cats.length
+          ? '<form class="inline-add" data-form="newcat-pick"><input id="newCat" type="text" placeholder="Назва нової категорії" autocomplete="off" maxlength="40" value="' + esc(keep) + '"><button class="btn" type="submit">Додати</button></form>'
+          : '<button class="newrow" data-act="newcat">+ Нова категорія</button>') +
+        '<div class="btns"><button class="btn' + (picked ? '' : ' off') + '" id="pickBtn" data-act="pickok">' + (picked ? 'Додати ' + money(draft.cents) + ' · ' + esc(plainName(picked.name)) : 'Оберіть категорію') + '</button></div></div>';
+    } else if (mode === 'manage') {
+      var keep2 = ($('#newCat') || {}).value || '';
+      overlay.innerHTML = '<div class="sheet" role="dialog" aria-label="Категорії"><div class="grab"></div>' +
+        '<div class="s-head"><div class="s-title">Категорії</div><button class="x" data-act="close" aria-label="Закрити"><i class="ti ti-x"></i></button></div>' +
+        (cats.length ? cats.map(function (c) {
+          return '<div class="manage-row">' + iconBox(c.color, c.name, 'sm') + '<span class="nm">' + esc(plainName(c.name)) + '</span>' +
+            (pendingDel === 'c' + c.id ? '<button class="del confirm" data-act="cdel-yes" data-id="' + esc(c.id) + '">Видалити?</button>' : '<button class="del" data-act="cdel" data-id="' + esc(c.id) + '" aria-label="Видалити категорію"><i class="ti ti-trash"></i></button>') + '</div>';
+        }).join('') : '<p class="s-sub">Категорій ще немає.</p>') +
+        '<form class="inline-add" data-form="newcat"><input id="newCat" type="text" placeholder="Нова категорія" autocomplete="off" maxlength="40" value="' + esc(keep2) + '"><button class="btn" type="submit">Додати</button></form>' +
+        '<p class="hint" style="text-align:left">Старі витрати зберігають назву видаленої категорії.</p>' +
+        '<div class="btns"><button class="btn ghost" data-act="export"><i class="ti ti-download"></i> Експорт витрат у CSV</button><button class="btn ghost" data-act="exportE"><i class="ti ti-download"></i> Експорт заробітку у CSV</button></div></div>';
+    } else if (mode === 'earn') {
+      overlay.innerHTML = '<div class="sheet tall" role="dialog" aria-label="Заробіток"><div class="grab"></div>' +
+        '<div class="s-head"><div class="s-title">' + (editEarnId ? 'Змінити заробіток' : 'Новий заробіток') + '</div><button class="x" data-act="close" aria-label="Закрити"><i class="ti ti-x"></i></button></div>' +
+        ampDisp() +
+        '<div class="chips3">' + ['Uber', 'Lyft', 'Інше'].map(function (s) {
+          return '<button class="src' + (draftE.src === s ? ' sel' : '') + '" data-act="esrc" data-src="' + s + '">' + srcBox(s, 'sm') + s + '</button>';
+        }).join('') + '</div>' +
+        '<div class="chips">' + dateChip('edt', draftE.date || todayStr()) + '</div>' +
+        '<div id="eErr" class="err" hidden>Введіть суму більше нуля.</div>' + keypadHtml() +
+        '<div class="btns"><button class="btn" data-act="eok">OK</button></div></div>';
+    } else if (mode === 'csv') {
+      overlay.innerHTML = '<div class="sheet"><div class="grab"></div><div class="s-head"><div class="s-title">CSV</div><button class="x" data-act="manage" aria-label="Назад"><i class="ti ti-arrow-left"></i></button></div>' +
+        '<p class="s-sub">Збереження файлу недоступне тут. Скопіюйте текст нижче.</p><textarea class="csv" id="csvTxt" readonly>' + esc(buildCsv()) + '</textarea>' +
+        '<div class="btns"><button class="btn" data-act="copycsv">Скопіювати</button></div></div>';
+    }
+  }
+
+  function pressKey(k) {
+    var s = amtStr;
+    if (k === 'bs') s = s.slice(0, -1);
+    else if (k === '.') { if (s.indexOf('.') < 0) s = (s || '0') + '.'; }
+    else {
+      var dot = s.indexOf('.');
+      if (dot >= 0 && s.length - dot > 2) return;
+      if (dot < 0 && s.replace('.', '').length >= 7) return;
+      s = (s === '0') ? k : s + k;
+    }
+    amtStr = s;
+    var n = $('#amtNum'), d = $('#amtDisp');
+    if (n) n.textContent = amtStr || '0';
+    if (d) d.classList.toggle('empty-v', !amtStr);
+    var e1 = $('#addErr'), e2 = $('#eErr'); if (e1) e1.hidden = true; if (e2) e2.hidden = true;
+  }
+
+  /* ---------- data ops ---------- */
+  function addCategory(name) {
+    name = name.trim().slice(0, 40);
+    if (!name || !db) return Promise.resolve(null);
+    if (cats.some(function (c) { return c.name.toLowerCase() === name.toLowerCase(); })) { toast('Така категорія вже є'); return Promise.resolve(null); }
+    var color = PALETTE[cats.length % PALETTE.length];
+    var ref = db.collection('categories').doc();
+    var obj = { name: name, color: color, ts: Date.now() };
+    return ref.set(obj).then(function () { return { id: ref.id, name: name, color: color }; })
+      .catch(function () { toast('Не вдалося зберегти категорію'); return null; });
+  }
+  function saveExpense(cat) {
+    if (!db) { toast('Сховище недоступне'); return; }
+    var ds = draft.date || todayStr();
+    var rec = { cents: draft.cents, note: draft.note, catId: cat.id, cat: cat.name, color: cat.color, ts: tsFromDate(ds), ym: ds.slice(0, 7) };
+    db.collection('expenses').add(rec).then(function () {
+      toast('Записано: ' + money(rec.cents) + ' · ' + cat.name);
+    }).catch(function () { toast('Не вдалося записати витрату'); });
+    month = rec.ym; view = 'list'; section = 'exp';
+    draft = { cents: 0, note: '', date: '' }; amtStr = ''; pickId = ''; newOpen = false;
+    closeSheet(); render();
+  }
+
+  function csvCell(s) { s = String(s == null ? '' : s); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function buildCsv() {
+    if (csvKind === 'earn') {
+      var er = [['Дата', 'Сума (USD)', 'Джерело']];
+      earns.slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.ts - b.ts; }).forEach(function (e) { er.push([e.d, (e.cents / 100).toFixed(2), e.src || '']); });
+      return '﻿' + er.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    }
+    var rows = [['Дата', 'Сума (USD)', 'Категорія', 'Опис']];
+    exps.slice().sort(function (a, b) { return a.ts - b.ts; }).forEach(function (e) {
+      rows.push([dateStr(new Date(e.ts)), (e.cents / 100).toFixed(2), e.cat || '', e.note || '']);
+    });
+    return '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+  function exportCsv(kind) {
+    csvKind = kind || 'exp';
+    if (!(csvKind === 'earn' ? earns : exps).length) { toast('Немає записів для експорту'); return; }
+    var d = new Date(), name = (csvKind === 'earn' ? 'zarobitok-' : 'vytraty-') + dateStr(d) + '.csv';
+    var dl = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+    dl.then(function (api) {
+      if (!api) { openSheet('csv'); return; }
+      return api.save({ filename: name, data: buildCsv() }).then(function () { toast('Файл збережено'); })
+        .catch(function (e) { if (e && e.code === 'declined') return; openSheet('csv'); });
+    }).catch(function () { openSheet('csv'); });
+  }
+
+  /* ---------- earnings ---------- */
+  function parseD(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(s, n) { var d = parseD(s); d.setDate(d.getDate() + n); return dateStr(d); }
+  function mondayOf(s) { var d = parseD(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dateStr(d); }
+  function dm(d) { return d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }); }
+  function weekLabel(ws) {
+    var a = parseD(ws), b = parseD(addDays(ws, 6));
+    return a.getMonth() === b.getMonth() ? a.getDate() + '–' + dm(b) : dm(a) + ' – ' + dm(b);
+  }
+  function shortWeek(ws) {
+    var a = parseD(ws), b = parseD(addDays(ws, 6)), p = function (n) { return String(n).padStart(2, '0'); };
+    return p(a.getDate()) + '.' + p(a.getMonth() + 1) + '–' + p(b.getDate()) + '.' + p(b.getMonth() + 1);
+  }
+  var earnWeek = mondayOf(todayStr());
+
+  function renderEarn() {
+    var cur = mondayOf(todayStr());
+    $('#earnLabel').textContent = weekLabel(earnWeek);
+    $('#earnNext').disabled = earnWeek >= cur;
+    if (dbFailed) { app.innerHTML = '<div class="banner">Сховище даних недоступне. Увійдіть в акаунт Claude і відкрийте сторінку знову.</div>'; return; }
+    if (!loadedEarns) { app.innerHTML = '<div class="empty">Завантаження…</div>'; return; }
+    var end = addDays(earnWeek, 6);
+    var items = earns.filter(function (e) { return e.d >= earnWeek && e.d <= end; });
+    var total = items.reduce(function (s, e) { return s + e.cents; }, 0);
+    var bySrc = {};
+    items.forEach(function (e) { bySrc[e.src] = (bySrc[e.src] || 0) + e.cents; });
+    var days = [], maxD = 0, names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(earnWeek, i), sum = items.reduce(function (s, e) { return e.d === d ? s + e.cents : s; }, 0);
+      days.push({ d: d, name: names[i], sum: sum }); if (sum > maxD) maxD = sum;
+    }
+    var html = hero('Заробіток за тиждень', money(total), Object.keys(bySrc).map(function (k) { return [k, money(bySrc[k])]; }), 'addEarn');
+    html += '<div class="sec-title"><span>По днях</span></div><div class="card">' + days.map(function (x) {
+      var dd = parseD(x.d), w = maxD ? Math.round(x.sum / maxD * 100) : 0;
+      return '<div class="drow' + (x.d === todayStr() ? ' today' : '') + '"><div class="d">' + x.name + '<small>' + dm(dd) + '</small></div><div class="bar"><i style="width:' + w + '%"></i></div><div class="a num">' + (x.sum ? money(x.sum) : '—') + '</div></div>';
+    }).join('') + '</div>';
+    var wk = [], wsum = {}, maxW = 0;
+    earns.forEach(function (e) { var m = mondayOf(e.d); wsum[m] = (wsum[m] || 0) + e.cents; });
+    for (var j = 7; j >= 0; j--) { var ws = addDays(cur, -7 * j); wk.push({ ws: ws, sum: wsum[ws] || 0 }); if ((wsum[ws] || 0) > maxW) maxW = wsum[ws]; }
+    var avgBase = wk.filter(function (x) { return x.sum > 0; });
+    var avg = avgBase.length ? Math.round(avgBase.reduce(function (s, x) { return s + x.sum; }, 0) / avgBase.length) : 0;
+    html += '<div class="sec-title"><span>Останні тижні</span>' + (avg ? '<span>у середньому <span class="num">' + money(avg) + '</span></span>' : '') + '</div><div class="card">' + wk.slice().reverse().map(function (x) {
+      var w = maxW ? Math.round(x.sum / maxW * 100) : 0;
+      return '<button class="drow' + (x.ws === earnWeek ? ' sel' : '') + '" data-act="ewk" data-ws="' + x.ws + '"><div class="d">' + shortWeek(x.ws) + '</div><div class="bar"><i style="width:' + w + '%"></i></div><div class="a num">' + (x.sum ? money(x.sum) : '—') + '</div></button>';
+    }).join('') + '</div>';
+    if (items.length) {
+      html += '<div class="sec-title"><span>Записи за тиждень</span></div><div class="card">' + items.slice().sort(function (a, b) { return b.d === a.d ? b.ts - a.ts : (b.d > a.d ? 1 : -1); }).map(function (e) {
+        var id = esc(e.id);
+        return '<div class="swipe"><div class="acts"><button class="a-edit" data-act="eedit" data-id="' + id + '">Змінити</button><button class="a-del" data-act="edel" data-id="' + id + '">Видалити</button></div>' +
+          '<div class="row inner">' + srcBox(e.src || 'Інше') + '<div class="mid"><div class="cat">' + esc(e.src || 'Інше') + '</div><div class="note">' +
+          esc(parseD(e.d).toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'long' })) + '</div></div><div class="amt num">' + money(e.cents) + '</div></div></div>';
+      }).join('') + '</div>';
+    } else {
+      html += '<div class="empty"><div class="ic"><i class="ti ti-wallet"></i></div><b>За цей тиждень записів немає</b>Натисніть «+», щоб додати заробіток.</div>';
+    }
+    app.innerHTML = html;
+  }
+
+  function submitEarn() {
+    var c = parseAmount(amtStr);
+    if (!c) { $('#eErr').hidden = false; return; }
+    var dv = ($('#edt') || {}).value || '';
+    var date = /^\d{4}-\d{2}-\d{2}$/.test(dv) && dv <= todayStr() ? dv : todayStr();
+    var rec = { cents: c, src: draftE.src, d: date, ts: tsFromDate(date) };
+    lastSrc = draftE.src; earnWeek = mondayOf(date);
+    if (!db) { toast('Сховище недоступне'); return; }
+    var upd = { cents: rec.cents, src: rec.src, d: rec.d };
+    if (date !== editEarnDate) upd.ts = rec.ts;
+    var p = editEarnId ? db.doc('earnings/' + editEarnId).update(upd) : db.collection('earnings').add(rec);
+    p.then(function () { toast('Записано: ' + money(c)); }, function () { toast('Не вдалося зберегти'); });
+    amtStr = ''; closeSheet(); render();
+  }
+
+  /* ---------- swipe rows ---------- */
+  var W = 152, openEl = null, drag = null;
+  function setX(el, x, anim) { el.style.transition = anim ? 'transform .2s ease' : 'none'; el.style.transform = 'translateX(' + x + 'px)'; }
+  function closeOpen() { if (openEl) { setX(openEl, 0, true); openEl = null; } }
+  app.addEventListener('pointerdown', function (ev) {
+    var el = ev.target.closest('.inner'); if (!el) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (openEl && openEl !== el) closeOpen();
+    drag = { el: el, x0: ev.clientX, y0: ev.clientY, base: el === openEl ? -W : 0, cur: el === openEl ? -W : 0, moved: false, id: ev.pointerId };
+  });
+  app.addEventListener('pointermove', function (ev) {
+    if (!drag || ev.pointerId !== drag.id) return;
+    var dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      drag.moved = true;
+      try { drag.el.setPointerCapture(ev.pointerId); } catch (e) {}
+    }
+    drag.cur = Math.max(-W, Math.min(0, drag.base + dx));
+    setX(drag.el, drag.cur, false);
+  });
+  function endDrag(ev) {
+    if (!drag || ev.pointerId !== drag.id) return;
+    var d = drag; drag = null;
+    if (d.moved) {
+      if (d.cur < -W / 2) { setX(d.el, -W, true); openEl = d.el; } else { setX(d.el, 0, true); if (openEl === d.el) openEl = null; }
+    } else if (d.el === openEl && ev.type === 'pointerup') { closeOpen(); }
+  }
+  app.addEventListener('pointerup', endDrag);
+  app.addEventListener('pointercancel', endDrag);
+
+  /* ---------- events ---------- */
+  function submitAdd() {
+    var c = parseAmount(amtStr);
+    if (!c) { $('#addErr').hidden = false; return; }
+    draft.cents = c; draft.note = ($('#note').value || '').trim().slice(0, 120);
+    var dv = ($('#dt') || {}).value || '';
+    draft.date = /^\d{4}-\d{2}-\d{2}$/.test(dv) && dv <= todayStr() ? dv : todayStr();
+    if (editId) {
+      var id = editId;
+      var upd = { cents: draft.cents, note: draft.note };
+      if (draft.date !== editDate) { upd.ts = tsFromDate(draft.date); upd.ym = draft.date.slice(0, 7); }
+      if (db) db.doc('expenses/' + id).update(upd).then(function () { toast('Збережено'); }, function () { toast('Не вдалося зберегти'); });
+      amtStr = ''; closeSheet(); return;
+    }
+    pickId = ''; newOpen = false;
+    openSheet('cat');
+  }
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.closest('.swipe')) closeOpen();
+    var b = ev.target.closest('[data-act]'); if (!b) return;
+    var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+    if (act === 'prev') { month = shiftMonth(month, -1); selCat = null; render(); }
+    else if (act === 'next') { if (month < ymOf(new Date())) { month = shiftMonth(month, 1); selCat = null; render(); } }
+    else if (act === 'statcat') { var nm = b.getAttribute('data-name'); selCat = selCat === nm ? null : nm; render(); }
+    else if (act === 'nav') {
+      var n = b.getAttribute('data-n');
+      if (n === 'earn') section = 'earn'; else { section = 'exp'; view = n; }
+      closeOpen(); render(); window.scrollTo(0, 0);
+    }
+    else if (act === 'plusbtn') { if (section === 'earn') startEarn(); else startAdd(); }
+    else if (act === 'add') startAdd();
+    else if (act === 'key') pressKey(b.getAttribute('data-k'));
+    else if (act === 'edit') {
+      var ex = exps.filter(function (x) { return x.id === id; })[0]; closeOpen();
+      if (ex) { editDate = dateStr(new Date(ex.ts)); draft = { cents: ex.cents, note: ex.note || '', date: editDate }; amtStr = centsToStr(ex.cents); editId = id; openSheet('add'); }
+    }
+    else if (act === 'ok') submitAdd();
+    else if (act === 'close') { amtStr = ''; closeSheet(); }
+    else if (act === 'back') openSheet('add');
+    else if (act === 'manage') { pendingDel = null; openSheet('manage'); }
+    else if (act === 'pick') {
+      var c = cats.filter(function (x) { return x.id === id; })[0];
+      if (!c) return;
+      if (pickId === id) { saveExpense(c); return; }
+      pickId = id;
+      var tiles = overlay.querySelectorAll('.ctile');
+      for (var ti = 0; ti < tiles.length; ti++) tiles[ti].classList.toggle('sel', tiles[ti].getAttribute('data-id') === id);
+      var pb = $('#pickBtn'); if (pb) { pb.classList.remove('off'); pb.textContent = 'Додати ' + money(draft.cents) + ' · ' + plainName(c.name); }
+    }
+    else if (act === 'pickok') { var pc = cats.filter(function (x) { return x.id === pickId; })[0]; if (pc) saveExpense(pc); else toast('Оберіть категорію'); }
+    else if (act === 'newcat') { newOpen = true; renderSheet(); var nc = $('#newCat'); if (nc) nc.focus(); }
+    else if (act === 'del') { openEl = null; if (db) db.doc('expenses/' + id).delete().then(function () { toast('Видалено'); }, function () { toast('Не вдалося видалити'); }); }
+    else if (act === 'cdel') { pendingDel = 'c' + id; renderSheet(); }
+    else if (act === 'cdel-yes') { pendingDel = null; if (db) db.doc('categories/' + id).delete().catch(function () { toast('Не вдалося видалити'); }); }
+    else if (act === 'export') exportCsv('exp');
+    else if (act === 'exportE') exportCsv('earn');
+    else if (act === 'eprev') { earnWeek = addDays(earnWeek, -7); render(); }
+    else if (act === 'enext') { if (earnWeek < mondayOf(todayStr())) { earnWeek = addDays(earnWeek, 7); render(); } }
+    else if (act === 'ewk') { earnWeek = b.getAttribute('data-ws'); render(); window.scrollTo(0, 0); }
+    else if (act === 'addEarn') startEarn();
+    else if (act === 'esrc') {
+      draftE.src = b.getAttribute('data-src');
+      var chips = overlay.querySelectorAll('[data-act="esrc"]');
+      for (var ci = 0; ci < chips.length; ci++) chips[ci].classList.toggle('sel', chips[ci] === b);
+    }
+    else if (act === 'eok') submitEarn();
+    else if (act === 'eedit') {
+      var er = earns.filter(function (x) { return x.id === id; })[0]; closeOpen();
+      if (er) { editEarnId = id; editEarnDate = er.d; draftE = { cents: er.cents, src: er.src || 'Інше', date: er.d }; amtStr = centsToStr(er.cents); openSheet('earn'); }
+    }
+    else if (act === 'edel') { openEl = null; if (db) db.doc('earnings/' + id).delete().then(function () { toast('Видалено'); }, function () { toast('Не вдалося видалити'); }); }
+    else if (act === 'copycsv') {
+      var t = $('#csvTxt'); t.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(buildCsv()) : Promise.reject()).then(function () { toast('Скопійовано'); }, function () { try { document.execCommand('copy'); toast('Скопійовано'); } catch (e) {} });
+    }
+  });
+  function startAdd() { editId = null; draft = { cents: 0, note: '', date: todayStr() }; amtStr = ''; openSheet('add'); }
+  function startEarn() { editEarnId = null; draftE = { cents: 0, src: lastSrc, date: todayStr() }; amtStr = ''; openSheet('earn'); }
+
+  overlay.addEventListener('click', function (ev) { if (ev.target === overlay && mode !== 'cat') { amtStr = ''; closeSheet(); } });
+  overlay.addEventListener('change', function (ev) {
+    if (ev.target.id === 'dt' || ev.target.id === 'edt') {
+      var v = ev.target.value; if (!v || v > todayStr()) v = todayStr();
+      var l = $('#dtLabel'); if (l) l.textContent = dateLabel(v);
+    }
+  });
+  overlay.addEventListener('focusin', function (ev) { if (ev.target.id === 'note' || ev.target.id === 'newCat') overlay.classList.add('kb'); });
+  overlay.addEventListener('focusout', function (ev) { if (ev.target.id === 'note' || ev.target.id === 'newCat') overlay.classList.remove('kb'); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && mode) { amtStr = ''; closeSheet(); return; }
+    if ((mode === 'add' || mode === 'earn') && ev.target.tagName !== 'INPUT') {
+      if (/^[0-9]$/.test(ev.key)) pressKey(ev.key);
+      else if (ev.key === '.' || ev.key === ',') pressKey('.');
+      else if (ev.key === 'Backspace') pressKey('bs');
+      else if (ev.key === 'Enter') { mode === 'add' ? submitAdd() : submitEarn(); }
+    }
+    if (ev.key === 'Enter' && mode === 'add' && ev.target.id === 'note') { ev.preventDefault(); ev.target.blur(); submitAdd(); }
+  });
+  document.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = ev.target.getAttribute('data-form'), inp = $('#newCat');
+    if (!inp) return;
+    var name = inp.value; inp.value = '';
+    addCategory(name).then(function (c) { if (c && f === 'newcat-pick') saveExpense(c); });
+  });
+
+  /* ---------- hash from Shortcuts: #add-12-50 ---------- */
+  function checkHash() {
+    var m = /^#add-(\d{1,7})(?:-(\d{1,2}))?$/.exec(location.hash);
+    if (!m) return;
+    var frac = (m[2] || '0').padEnd(2, '0');
+    var cents = parseInt(m[1], 10) * 100 + parseInt(frac, 10);
+    if (cents > 0) { editId = null; draft = { cents: cents, note: '', date: todayStr() }; amtStr = centsToStr(cents); section = 'exp'; openSheet('add'); }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  window.addEventListener('hashchange', checkHash);
+
+  /* ---------- db ---------- */
+  render();
+  checkHash();
+  var timer = setTimeout(function () { if (!loadedExps) toast('Дані ще не отримано. Перевірте з\'єднання.'); }, 10000);
+  function start() {
+    if (!window.claude || !window.claude.use) { dbFailed = true; render(); return; }
+    window.claude.use('db').then(function (d) {
+      if (!d) { dbFailed = true; render(); return; }
+      db = d;
+      db.collection('categories').onSnapshot(function (s) {
+        cats = s.docs.map(function (x) { return Object.assign({}, x.data(), { id: x.id }); }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+        if (mode === 'cat' || mode === 'manage') renderSheet();
+      }, function () { toast('Помилка завантаження категорій'); });
+      db.collection('earnings').onSnapshot(function (s) {
+        earns = s.docs.map(function (x) { return Object.assign({}, x.data(), { id: x.id }); });
+        loadedEarns = true; if (section === 'earn') render();
+      }, function () { loadedEarns = true; });
+      db.collection('expenses').onSnapshot(function (s) {
+        exps = s.docs.map(function (x) { return Object.assign({}, x.data(), { id: x.id }); });
+        if (!s.metadata.fromCache) clearTimeout(timer);
+        loadedExps = true; render();
+      }, function () { loadedExps = true; dbFailed = true; render(); });
+    }).catch(function () { dbFailed = true; render(); });
+  }
+  window.vyToast = toast;
+  start();
+})();
+</script>
+</body>
+</html>
