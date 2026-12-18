@@ -465,7 +465,7 @@ else sync().then(opened);
   var section = 'exp', earns = [], loadedEarns = false, draftE = { cents: 0, src: 'Uber', date: '' }, editEarnId = null, editEarnDate = '', lastSrc = 'Uber', csvKind = 'exp';
   var SRC = { 'Uber': '#1c1c1e', 'Lyft': '#e0409a', 'Інше': '#5b6b7f' };
   var mode = null, pickId = '', newOpen = false;
-  var merchants = {}, loadedMerch = false, loadedCats = false, recat = null, lastPay = null, payTimer = 0;
+  var addIntent = null, merchants = {}, loadedMerch = false, loadedCats = false, recat = null, lastPay = null, payTimer = 0;
   var $ = function (s) { return document.querySelector(s); };
   var app = $('#app'), overlay = $('#overlay');
 
@@ -801,6 +801,14 @@ else sync().then(opened);
   function captureParams() {
     var p;
     try { p = new URLSearchParams(location.search); } catch (e) { return; }
+    if (p.has('add') && !p.has('amount') && !p.has('merchant')) {
+      var an = (p.get('note') || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      p.delete('add'); p.delete('note');
+      var q0 = p.toString();
+      try { history.replaceState(null, '', location.pathname + (q0 ? '?' + q0 : '') + location.hash); } catch (e) {}
+      addIntent = { note: an };
+      return;
+    }
     if (!p.has('amount') && !p.has('merchant')) return;
     var cents = parsePayAmount(p.get('amount')), merchant = (p.get('merchant') || '').replace(/\s+/g, ' ').trim().slice(0, 120);
     p.delete('amount'); p.delete('merchant');
@@ -1099,6 +1107,7 @@ else sync().then(opened);
   captureParams();
   render();
   checkHash();
+  if (addIntent) { editId = null; draft = { cents: 0, note: addIntent.note, date: todayStr() }; amtStr = ''; section = 'exp'; addIntent = null; openSheet('add'); }
   var timer = setTimeout(function () { if (!loadedExps) toast('Дані ще не отримано. Перевірте з\'єднання.'); }, 10000);
   function start() {
     if (!window.claude || !window.claude.use) { dbFailed = true; render(); return; }
