@@ -163,6 +163,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .del { width: 40px; height: 40px; border-radius: 12px; color: var(--sub); display: grid; place-items: center; font-size: 18px; flex: none; }
 .del.confirm { width: auto; padding: 0 12px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 600; }
 textarea.csv { width: 100%; height: 140px; font: 12px/1.3 ui-monospace, Menlo, monospace; background: var(--bg); color: var(--ink); border: 0; border-radius: 12px; padding: 10px; }
+.paybanner { position: fixed; left: 50%; transform: translateX(-50%); width: min(calc(100% - 24px), 520px); bottom: calc(112px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: #fff; border-radius: 18px; padding: 12px 14px 12px 18px; display: flex; align-items: center; gap: 12px; z-index: 55; font-size: 16px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.paybanner[hidden] { display: none; }
+.paybanner .pb-t { flex: 1; }
+.paybanner button { background: rgba(255,255,255,.18); color: #fff; border-radius: 12px; padding: 9px 16px; font-size: 15px; font-weight: 600; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(70px + env(safe-area-inset-top, 0px)); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; z-index: 60; max-width: 90vw; text-align: center; }
 .banner { background: var(--card); border-radius: 18px; padding: 16px; margin-top: 12px; color: var(--sub); }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .22s ease-out; } @keyframes up { from { transform: translateY(24px); opacity: 0; } } }
@@ -201,6 +205,7 @@ textarea.csv { width: 100%; height: 140px; font: 12px/1.3 ui-monospace, Menlo, m
   <button data-act="manage"><i class="ti ti-dots"></i><span>Ще</span></button>
 </nav>
 <div id="overlay" class="overlay" hidden></div>
+<div id="payBanner" class="paybanner" hidden></div>
 <div id="toast" class="toast" hidden></div>
 
 <div id="vyErr" role="alert" hidden></div>
@@ -222,6 +227,7 @@ textarea.csv { width: 100%; height: 140px; font: 12px/1.3 ui-monospace, Menlo, m
 {
 const DATA_REPO = 'vytraty-data', FILE = 'data.json', API = window.TEST_API || 'https://api.github.com';
 const SETS = ['categories', 'expenses', 'earnings'];
+const OPTIONAL = ['merchants']; // пам'ять магазинів: у старому файлі її немає, з'являється при першому записі
 const owner = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : (window.TEST_OWNER || 'netstark');
 const repo = `${owner}/${DATA_REPO}`;
 
@@ -235,7 +241,7 @@ let pending = load('pending', []);  // зміни, яких у GitHub ще не�
 const listeners = [];
 
 const isMap = x => x && typeof x === 'object' && !Array.isArray(x);
-const valid = x => isMap(x) && SETS.every(s => isMap(x[s]));
+const valid = x => isMap(x) && SETS.every(s => isMap(x[s])) && OPTIONAL.every(s => x[s] === undefined || isMap(x[s]));
 function merge(into, from) {
   for (const k in from) {
     if (isMap(from[k]) && isMap(into[k])) merge(into[k], from[k]);
@@ -246,6 +252,7 @@ function merge(into, from) {
 function applied(data, ops) {
   const out = structuredClone(data);
   for (const { c, id, t, d } of ops) {
+    if (!out[c] && OPTIONAL.includes(c) && t !== 'del') out[c] = {};
     if (!out[c]) continue;
     if (t === 'del') delete out[c][id];
     else if (t === 'set') out[c][id] = structuredClone(d);
@@ -396,7 +403,7 @@ $('keyForm').onsubmit = async e => {
 };
 
 const newId = () => { const a = crypto.getRandomValues(new Uint8Array(20)); return Array.from(a, b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''); };
-const setOf = path => { const c = String(path).split('/')[0]; if (!SETS.includes(c)) throw new Error('Невідома колекція ' + c); return c; };
+const setOf = path => { const c = String(path).split('/')[0]; if (!SETS.includes(c) && !OPTIONAL.includes(c)) throw new Error('Невідома колекція ' + c); return c; };
 const docRef = (c, id) => ({
   id,
   set: d => change({ c, id, t: 'set', d: structuredClone(d) }),
@@ -413,7 +420,7 @@ const db = {
         let last = '';
         const tell = () => {
           if (!view) return;
-          const text = JSON.stringify(view[c]);
+          const text = JSON.stringify(view[c] || {});
           if (text === last) return;
           last = text;
           fn({ metadata: { fromCache: false }, docs: Object.entries(JSON.parse(text)).map(([id, d]) => ({ id, exists: true, data: () => structuredClone(d) })) });
@@ -458,6 +465,7 @@ else sync().then(opened);
   var section = 'exp', earns = [], loadedEarns = false, draftE = { cents: 0, src: 'Uber', date: '' }, editEarnId = null, editEarnDate = '', lastSrc = 'Uber', csvKind = 'exp';
   var SRC = { 'Uber': '#1c1c1e', 'Lyft': '#e0409a', 'Інше': '#5b6b7f' };
   var mode = null, pickId = '', newOpen = false;
+  var merchants = {}, loadedMerch = false, loadedCats = false, recat = null, lastPay = null, payTimer = 0;
   var $ = function (s) { return document.querySelector(s); };
   var app = $('#app'), overlay = $('#overlay');
 
@@ -634,7 +642,7 @@ else sync().then(opened);
 
   /* ---------- sheets ---------- */
   function openSheet(m) { mode = m; overlay.hidden = false; renderSheet(); }
-  function closeSheet() { mode = null; editId = null; editEarnId = null; overlay.hidden = true; overlay.className = 'overlay'; overlay.innerHTML = ''; }
+  function closeSheet() { mode = null; editId = null; editEarnId = null; recat = null; overlay.hidden = true; overlay.className = 'overlay'; overlay.innerHTML = ''; setTimeout(processIntents, 60); }
 
   function dateLabel(s) {
     if (s === todayStr()) return 'Сьогодні';
@@ -667,12 +675,12 @@ else sync().then(opened);
       var keep = ($('#newCat') || {}).value || '';
       var picked = cats.filter(function (c) { return c.id === pickId; })[0];
       overlay.innerHTML = '<div class="sheet tall" role="dialog" aria-label="Категорія"><div class="grab"></div>' +
-        '<div class="s-head"><div class="s-title">' + esc(dateLabel(draft.date || todayStr())) + (draft.note ? ' · ' + esc(draft.note) : '') + '</div><button class="x" data-act="back" aria-label="Назад"><i class="ti ti-arrow-left"></i></button></div>' +
+        '<div class="s-head"><div class="s-title">' + (recat ? 'Змінити категорію' : esc(dateLabel(draft.date || todayStr()))) + (draft.note ? ' · ' + esc(draft.note) : '') + '</div><button class="x" data-act="back" aria-label="Назад"><i class="ti ti-arrow-left"></i></button></div>' +
         '<div class="amt-disp" style="font-size:44px;margin-bottom:0">' + money(draft.cents) + '</div><p class="s-sub">Оберіть категорію</p><div class="cbody">' + body + '</div>' +
         (newOpen || !cats.length
           ? '<form class="inline-add" data-form="newcat-pick"><input id="newCat" type="text" placeholder="Назва нової категорії" autocomplete="off" maxlength="40" value="' + esc(keep) + '"><button class="btn" type="submit">Додати</button></form>'
           : '<button class="newrow" data-act="newcat">+ Нова категорія</button>') +
-        '<div class="btns"><button class="btn' + (picked ? '' : ' off') + '" id="pickBtn" data-act="pickok">' + (picked ? 'Додати ' + money(draft.cents) + ' · ' + esc(plainName(picked.name)) : 'Оберіть категорію') + '</button></div></div>';
+        '<div class="btns"><button class="btn' + (picked ? '' : ' off') + '" id="pickBtn" data-act="pickok">' + (picked ? (recat ? 'Змінити на ' : 'Додати ' + money(draft.cents) + ' · ') + esc(plainName(picked.name)) : 'Оберіть категорію') + '</button></div></div>';
     } else if (mode === 'manage') {
       var keep2 = ($('#newCat') || {}).value || '';
       overlay.innerHTML = '<div class="sheet" role="dialog" aria-label="Категорії"><div class="grab"></div>' +
@@ -731,14 +739,108 @@ else sync().then(opened);
   }
   function saveExpense(cat) {
     if (!db) { toast('Сховище недоступне'); return; }
+    var isPay = draft.src === 'pay', mkey = draft.mkey || '';
     var ds = draft.date || todayStr();
-    var rec = { cents: draft.cents, note: draft.note, catId: cat.id, cat: cat.name, color: cat.color, ts: tsFromDate(ds), ym: ds.slice(0, 7) };
-    db.collection('expenses').add(rec).then(function () {
-      toast('Записано: ' + money(rec.cents) + ' · ' + cat.name);
+    var ts = tsFromDate(ds);
+    var rec = { cents: draft.cents, note: draft.note, catId: cat.id, cat: cat.name, color: cat.color, ts: ts, ym: isPay ? chicagoYm(ts) : ds.slice(0, 7) };
+    var ref = db.collection('expenses').doc();
+    ref.set(rec).then(function () {
+      if (!isPay) toast('Записано: ' + money(rec.cents) + ' · ' + plainName(cat.name));
     }).catch(function () { toast('Не вдалося записати витрату'); });
+    if (isPay && mkey) db.collection('merchants').doc(mkey).set(cat.id);
     month = rec.ym; view = 'list'; section = 'exp';
     draft = { cents: 0, note: '', date: '' }; amtStr = ''; pickId = ''; newOpen = false;
     closeSheet(); render();
+    if (isPay) showPayBanner(ref.id, mkey, rec.cents, cat.name);
+  }
+  function choose(cat) { if (recat) doRecat(cat); else saveExpense(cat); }
+  function doRecat(cat) {
+    var r = recat; recat = null;
+    if (db && r) {
+      db.doc('expenses/' + r.id).update({ catId: cat.id, cat: cat.name, color: cat.color })
+        .then(function () { toast('Категорію змінено: ' + plainName(cat.name)); }, function () { toast('Не вдалося зберегти'); });
+      if (r.key) db.collection('merchants').doc(r.key).set(cat.id);
+    }
+    draft = { cents: 0, note: '', date: '' }; pickId = ''; newOpen = false;
+    closeSheet();
+  }
+
+  /* ---------- Apple Pay via Shortcuts: ?amount=12.34&merchant=Shell ---------- */
+  function chicagoYm(ts) {
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit' }).formatToParts(new Date(ts)), y = '', m = '';
+      parts.forEach(function (p) { if (p.type === 'year') y = p.value; if (p.type === 'month') m = p.value; });
+      if (y && m) return y + '-' + m;
+    } catch (e) {}
+    return ymOf(new Date(ts));
+  }
+  // "SHELL OIL 57442" and "Shell Oil 123" are the same shop
+  function normMerchant(s) {
+    s = String(s == null ? '' : s).toLowerCase().replace(/[\/\\\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+    var prev;
+    do { prev = s; s = s.replace(/[\s#№*]+[a-zа-яіїєґ]?\d[\d\-]*$/i, '').trim(); } while (s !== prev && s);
+    s = s.slice(0, 80);
+    return (s === '__proto__' || s === 'constructor' || s === 'prototype') ? '' : s;
+  }
+  function parsePayAmount(raw) {
+    var s = String(raw == null ? '' : raw).replace(/usd/ig, '').replace(/[\s$\u00a0]/g, '');
+    if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return 0;
+    var lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+    if (lc >= 0 && ld >= 0) s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (lc >= 0) s = (s.indexOf(',') === lc && /,\d{1,2}$/.test(s)) ? s.replace(',', '.') : s.replace(/,/g, '');
+    else if (ld >= 0 && s.indexOf('.') !== ld) s = s.replace(/\./g, '');
+    var n = parseFloat(s);
+    if (!isFinite(n) || n <= 0) return 0;
+    var c = Math.round(n * 100);
+    return c > 0 && c <= 999999999 ? c : 0;
+  }
+  var INTENT_KEY = 'vy-intent';
+  function loadIntents() { try { var a = JSON.parse(localStorage.getItem(INTENT_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function saveIntents(a) { try { localStorage.setItem(INTENT_KEY, JSON.stringify(a)); } catch (e) {} }
+  // The payment waits in this phone's memory until the data is loaded; parameters leave the address at once, so a refresh never records it twice
+  function captureParams() {
+    var p;
+    try { p = new URLSearchParams(location.search); } catch (e) { return; }
+    if (!p.has('amount') && !p.has('merchant')) return;
+    var cents = parsePayAmount(p.get('amount')), merchant = (p.get('merchant') || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    p.delete('amount'); p.delete('merchant');
+    var q = p.toString();
+    try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}
+    if (!cents) { toast('Не вдалося розпізнати суму оплати'); return; }
+    var a = loadIntents();
+    a.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), cents: cents, merchant: merchant, at: Date.now() });
+    saveIntents(a);
+  }
+  function showPayBanner(id, key, cents, catName) {
+    var el = $('#payBanner'); if (!el) return;
+    lastPay = { id: id, key: key };
+    el.innerHTML = '<span class="pb-t">Записано ' + esc(money(cents)) + ' · ' + esc(plainName(catName)) + '</span><button data-act="payedit">Змінити</button>';
+    el.hidden = false;
+    clearTimeout(payTimer); payTimer = setTimeout(function () { el.hidden = true; }, 12000);
+  }
+  function processIntents() {
+    if (!db || !loadedExps || !loadedCats || !loadedMerch || mode) return;
+    var a = loadIntents(); if (!a.length) return;
+    var it = a.shift(); saveIntents(a);
+    handlePay(it);
+  }
+  function handlePay(it) {
+    var key = normMerchant(it.merchant), now = Date.now();
+    var dup = exps.filter(function (e) { return e.cents === it.cents && normMerchant(e.note) === key && e.ts >= now - 120000 && e.ts <= now + 120000; })[0];
+    if (dup) { showPayBanner(dup.id, key, dup.cents, dup.cat || ''); toast('Уже записано: ' + money(dup.cents) + ' · ' + plainName(dup.cat || '')); setTimeout(processIntents, 60); return; }
+    var cat = key && merchants[key] ? cats.filter(function (c) { return c.id === merchants[key]; })[0] : null;
+    section = 'exp'; view = 'list';
+    if (cat) {
+      var ts = now, rec = { cents: it.cents, note: it.merchant, catId: cat.id, cat: cat.name, color: cat.color, ts: ts, ym: chicagoYm(ts) };
+      var ref = db.collection('expenses').doc();
+      ref.set(rec).catch(function () { toast('Не вдалося записати витрату'); });
+      month = rec.ym; render();
+      showPayBanner(ref.id, key, rec.cents, cat.name);
+      setTimeout(processIntents, 60);
+    } else {
+      editId = null; draft = { cents: it.cents, note: it.merchant, date: todayStr(), src: 'pay', mkey: key }; amtStr = centsToStr(it.cents);
+      pickId = ''; newOpen = false; render(); openSheet('cat');
+    }
   }
 
   function csvCell(s) { s = String(s == null ? '' : s); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
@@ -909,18 +1011,23 @@ else sync().then(opened);
     }
     else if (act === 'ok') submitAdd();
     else if (act === 'close') { amtStr = ''; closeSheet(); }
-    else if (act === 'back') openSheet('add');
+    else if (act === 'back') { if (recat) closeSheet(); else openSheet('add'); }
+    else if (act === 'payedit') {
+      var pe = lastPay && exps.filter(function (x) { return x.id === lastPay.id; })[0]; if (!pe) return;
+      var bn = $('#payBanner'); if (bn) bn.hidden = true;
+      recat = { id: pe.id, key: lastPay.key }; draft = { cents: pe.cents, note: pe.note || '', date: todayStr() }; pickId = pe.catId || ''; newOpen = false; openSheet('cat');
+    }
     else if (act === 'manage') { pendingDel = null; openSheet('manage'); }
     else if (act === 'pick') {
       var c = cats.filter(function (x) { return x.id === id; })[0];
       if (!c) return;
-      if (pickId === id) { saveExpense(c); return; }
+      if (pickId === id) { choose(c); return; }
       pickId = id;
       var tiles = overlay.querySelectorAll('.ctile');
       for (var ti = 0; ti < tiles.length; ti++) tiles[ti].classList.toggle('sel', tiles[ti].getAttribute('data-id') === id);
-      var pb = $('#pickBtn'); if (pb) { pb.classList.remove('off'); pb.textContent = 'Додати ' + money(draft.cents) + ' · ' + plainName(c.name); }
+      var pb = $('#pickBtn'); if (pb) { pb.classList.remove('off'); pb.textContent = (recat ? 'Змінити на ' : 'Додати ' + money(draft.cents) + ' · ') + plainName(c.name); }
     }
-    else if (act === 'pickok') { var pc = cats.filter(function (x) { return x.id === pickId; })[0]; if (pc) saveExpense(pc); else toast('Оберіть категорію'); }
+    else if (act === 'pickok') { var pc = cats.filter(function (x) { return x.id === pickId; })[0]; if (pc) choose(pc); else toast('Оберіть категорію'); }
     else if (act === 'newcat') { newOpen = true; renderSheet(); var nc = $('#newCat'); if (nc) nc.focus(); }
     else if (act === 'del') { openEl = null; if (db) db.doc('expenses/' + id).delete().then(function () { toast('Видалено'); }, function () { toast('Не вдалося видалити'); }); }
     else if (act === 'cdel') { pendingDel = 'c' + id; renderSheet(); }
@@ -974,7 +1081,7 @@ else sync().then(opened);
     var f = ev.target.getAttribute('data-form'), inp = $('#newCat');
     if (!inp) return;
     var name = inp.value; inp.value = '';
-    addCategory(name).then(function (c) { if (c && f === 'newcat-pick') saveExpense(c); });
+    addCategory(name).then(function (c) { if (c && f === 'newcat-pick') choose(c); });
   });
 
   /* ---------- hash from Shortcuts: #add-12-50 ---------- */
@@ -989,6 +1096,7 @@ else sync().then(opened);
   window.addEventListener('hashchange', checkHash);
 
   /* ---------- db ---------- */
+  captureParams();
   render();
   checkHash();
   var timer = setTimeout(function () { if (!loadedExps) toast('Дані ще не отримано. Перевірте з\'єднання.'); }, 10000);
@@ -999,8 +1107,14 @@ else sync().then(opened);
       db = d;
       db.collection('categories').onSnapshot(function (s) {
         cats = s.docs.map(function (x) { return Object.assign({}, x.data(), { id: x.id }); }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+        loadedCats = true;
         if (mode === 'cat' || mode === 'manage') renderSheet();
+        processIntents();
       }, function () { toast('Помилка завантаження категорій'); });
+      db.collection('merchants').onSnapshot(function (s) {
+        merchants = {}; s.docs.forEach(function (x) { if (typeof x.data() === 'string') merchants[x.id] = x.data(); });
+        loadedMerch = true; processIntents();
+      }, function () { loadedMerch = true; });
       db.collection('earnings').onSnapshot(function (s) {
         earns = s.docs.map(function (x) { return Object.assign({}, x.data(), { id: x.id }); });
         loadedEarns = true; if (section === 'earn') render();
@@ -1008,7 +1122,7 @@ else sync().then(opened);
       db.collection('expenses').onSnapshot(function (s) {
         exps = s.docs.map(function (x) { return Object.assign({}, x.data(), { id: x.id }); });
         if (!s.metadata.fromCache) clearTimeout(timer);
-        loadedExps = true; render();
+        loadedExps = true; render(); processIntents();
       }, function () { loadedExps = true; dbFailed = true; render(); });
     }).catch(function () { dbFailed = true; render(); });
   }
