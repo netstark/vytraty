@@ -88,20 +88,20 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .leg .lt .pct { margin-left: auto; width: auto; }
 .sbar { height: 4px; border-radius: 2px; background: #eef1f5; margin-top: 6px; }
 .sbar i { display: block; height: 4px; border-radius: 2px; }
-.dcard { background: var(--card); border-radius: 22px; border: 2px solid var(--line); overflow: hidden; margin-top: 12px; }
+.dcard { background: var(--card); border-radius: 22px; overflow: hidden; margin-top: 12px; }
 .dhead { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
 .dtot { font-weight: 600; font-size: 20px; white-space: nowrap; }
-.dstats { display: flex; gap: 8px; padding: 12px 14px 4px; }
+.dstats { display: flex; gap: 8px; padding: 0 14px 12px; }
 .dst { flex: 1; background: var(--bg); border-radius: 14px; padding: 9px 6px; text-align: center; min-width: 0; }
 .dst b { display: block; font-weight: 600; font-size: 15px; }
 .dst span { font-size: 12px; color: var(--sub); }
-.dblock { padding: 12px 14px 4px; }
+.dblock { padding: 12px 14px 4px; border-top: 1px solid var(--line); }
 .dlbl { font-size: 13px; color: var(--sub); font-weight: 500; margin-bottom: 8px; }
 .dax { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); margin-top: 3px; }
 .plc { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
 .plc .pn { width: 88px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plc .pb { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
-.plc .pb i { display: block; height: 8px; border-radius: 4px; }
+.plc .pb { flex: 1; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.plc .pb i { display: block; height: 6px; border-radius: 3px; }
 .plc .pa { width: 70px; text-align: right; font-size: 14px; font-weight: 600; }
 .dtx { border-top: 1px solid var(--line); }
 .dblock + .dtx { margin-top: 8px; }
@@ -640,14 +640,14 @@ else sync().then(opened);
     arr.forEach(function (c) {
       var len = c.cents / total * C, shown = arr.length > 1 ? Math.max(len - 2, 0.5) : len;
       var isSel = sel && sel.name === c.name;
-      circles += '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="' + esc(c.color) + '" stroke-width="' + (isSel ? 34 : 26) + '" stroke-dasharray="' + shown + ' ' + (C - shown) + '" stroke-dashoffset="' + (-off) + '" opacity="' + (!sel || isSel ? 1 : 0.22) + '" transform="rotate(-90 100 100)"/>';
+      circles += '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="' + esc(c.color) + '" stroke-width="' + (isSel ? 30 : 26) + '" stroke-dasharray="' + shown + ' ' + (C - shown) + '" stroke-dashoffset="' + (-off) + '" opacity="' + (!sel || isSel ? 1 : 0.4) + '" transform="rotate(-90 100 100)"/>';
       off += len;
     });
     var center;
     if (sel) {
       var sp = (Math.round(sel.cents / total * 1000) / 10).toString().replace('.', ',');
       center = '<text x="100" y="92" text-anchor="middle" font-size="12" fill="#6b7686">' + esc(plainName(sel.name)) + '</text>' +
-        '<text x="100" y="115" text-anchor="middle" font-size="22" font-weight="600" fill="' + esc(sel.color) + '">' + money(sel.cents) + '</text>' +
+        '<text x="100" y="115" text-anchor="middle" font-size="22" font-weight="600" fill="#0e1a2b">' + money(sel.cents) + '</text>' +
         '<text x="100" y="132" text-anchor="middle" font-size="12" fill="#6b7686">' + sp + '%</text>';
     } else {
       center = '<text x="100" y="94" text-anchor="middle" font-size="12" fill="#6b7686">Разом</text>' +
@@ -657,8 +657,8 @@ else sync().then(opened);
     var mx = arr.length ? arr[0].cents : 1;
     var legend = arr.map(function (c) {
       var pct = Math.round(c.cents / total * 1000) / 10, on = sel && sel.name === c.name, dim = sel && !on;
-      var style = on ? 'background:' + esc(c.color) + '24;box-shadow:inset 0 0 0 2px ' + esc(c.color) + ';' : '';
-      if (dim) style += 'opacity:.55;';
+      var style = on ? 'background:' + esc(c.color) + '14;box-shadow:inset 3px 0 0 ' + esc(c.color) + ';' : '';
+      if (dim) style += 'opacity:.75;';
       return '<button class="row leg' + (on ? ' sel' : '') + '" style="' + style + '" data-act="statcat" data-name="' + esc(c.name) + '">' + iconBox(c.color, c.name, 'sm') +
         '<div class="mid"><div class="lt"><span class="cat">' + esc(plainName(c.name)) + '</span><span class="pct num">' + pct.toString().replace('.', ',') + '%</span></div>' +
         '<div class="sbar"><i style="width:' + Math.max(c.cents / mx * 100, 3) + '%;background:' + esc(c.color) + '"></i></div></div>' +
@@ -670,25 +670,13 @@ else sync().then(opened);
       var cnt = items.length, avg = Math.round(sel.cents / cnt), big = items.reduce(function (m, e) { return Math.max(m, e.cents); }, 0);
       var selPct = (Math.round(sel.cents / total * 1000) / 10).toString().replace('.', ',');
       var col = esc(sel.color);
-      detail = '<div class="dcard" style="border-color:' + col + '">' +
-        '<div class="dhead" style="background:' + col + '1f">' + iconBox(sel.color, sel.name) +
+      detail = '<div class="dcard">' +
+        '<div class="dhead">' + iconBox(sel.color, sel.name) +
         '<div class="mid"><div class="cat">' + esc(plainName(sel.name)) + '</div><div class="note">' + selPct + '% усіх витрат за місяць</div></div>' +
-        '<div class="dtot num" style="color:' + col + '">' + money(sel.cents) + '</div></div>' +
+        '<div class="dtot num">' + money(sel.cents) + '</div></div>' +
         '<div class="dstats"><div class="dst"><b class="num">' + cnt + '</b><span>' + (cnt === 1 ? 'витрата' : 'витрат') + '</span></div>' +
         '<div class="dst"><b class="num">' + money(avg) + '</b><span>у середньому</span></div>' +
         '<div class="dst"><b class="num">' + money(big) + '</b><span>найбільша</span></div></div>';
-      var yp = month.split('-'), nDays = new Date(+yp[0], +yp[1], 0).getDate();
-      if (month === ymOf(new Date())) nDays = new Date().getDate();
-      var days = [], di, maxDay = 0;
-      for (di = 0; di < nDays; di++) days.push(0);
-      items.forEach(function (e) { var dd = new Date(e.ts).getDate() - 1; if (dd >= 0 && dd < nDays) { days[dd] += e.cents; if (days[dd] > maxDay) maxDay = days[dd]; } });
-      var bw = 280 / nDays, bars = '';
-      days.forEach(function (v, i) {
-        var h = v ? Math.max(v / maxDay * 48, 5) : 2;
-        bars += '<rect x="' + (i * bw + bw * 0.12) + '" y="' + (52 - h) + '" width="' + (bw * 0.76) + '" height="' + h + '" rx="2" fill="' + col + '" opacity="' + (v ? 1 : 0.18) + '"/>';
-      });
-      detail += '<div class="dblock"><div class="dlbl">По днях</div><svg viewBox="0 0 280 54" width="100%" height="54" role="img" aria-label="Витрати по днях">' + bars + '<line x1="0" y1="53" x2="280" y2="53" stroke="#e6eaf0"/></svg>' +
-        '<div class="dax"><span>1</span><span>' + Math.ceil(nDays / 2) + '</span><span>' + nDays + '</span></div></div>';
       var pm = {}, pl = [];
       items.forEach(function (e) {
         var n = String(e.note || '').trim(); if (!n) return;
@@ -700,7 +688,7 @@ else sync().then(opened);
       if (pl.length) {
         var pmx = pl[0].cents;
         detail += '<div class="dblock"><div class="dlbl">Де витрачено</div>' + pl.slice(0, 3).map(function (x) {
-          return '<div class="plc"><span class="pn">' + esc(x.name) + '</span><span class="pb"><i style="width:' + Math.max(x.cents / pmx * 100, 4) + '%;background:' + col + '"></i></span><span class="pa num">' + money(x.cents) + '</span></div>';
+          return '<div class="plc"><span class="pn">' + esc(x.name) + '</span><span class="pb"><i style="width:' + Math.max(x.cents / pmx * 100, 4) + '%;background:' + col + '99"></i></span><span class="pa num">' + money(x.cents) + '</span></div>';
         }).join('') + '</div>';
       }
       var shown = statAll ? items : items.slice(0, 3);
