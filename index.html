@@ -736,10 +736,14 @@ else sync().then(opened);
         ? '<div class="cgrid">' + cats.map(function (c) { return '<button class="ctile' + (pickId === c.id ? ' sel' : '') + '" data-act="pick" data-id="' + esc(c.id) + '">' + iconBox(c.color, c.name) + '<span class="cn">' + esc(plainName(c.name)) + '</span></button>'; }).join('') + '</div>'
         : '<p class="s-sub">Категорій ще немає. Створіть першу, і витрата запишеться в неї.</p>';
       var keep = ($('#newCat') || {}).value || '';
+      var keepNote = ($('#noteCat') || {}).value;
+      if (keepNote !== undefined) draft.note = keepNote;
       var picked = cats.filter(function (c) { return c.id === pickId; })[0];
       overlay.innerHTML = '<div class="sheet tall" role="dialog" aria-label="Категорія"><div class="grab"></div>' +
         '<div class="s-head"><div class="s-title">' + (recat ? 'Змінити категорію' : esc(dateLabel(draft.date || todayStr()))) + (draft.note ? ' · ' + esc(draft.note) : '') + '</div><button class="x" data-act="back" aria-label="Назад"><i class="ti ti-arrow-left"></i></button></div>' +
-        '<div class="amt-disp" style="font-size:44px;margin-bottom:0">' + money(draft.cents) + '</div><p class="s-sub">Оберіть категорію</p><div class="cbody">' + body + '</div>' +
+        '<div class="amt-disp" style="font-size:44px;margin-bottom:0">' + money(draft.cents) + '</div>' +
+        (recat ? '' : '<div class="chips" style="margin:10px 0 2px"><input class="note-in" id="noteCat" type="text" placeholder="Опис, якщо треба" autocomplete="off" enterkeyhint="done" maxlength="120" value="' + esc(draft.note) + '"></div>') +
+        '<p class="s-sub">Оберіть категорію</p><div class="cbody">' + body + '</div>' +
         (newOpen || !cats.length
           ? '<form class="inline-add" data-form="newcat-pick"><input id="newCat" type="text" placeholder="Назва нової категорії" autocomplete="off" maxlength="40" value="' + esc(keep) + '"><button class="btn" type="submit">Додати</button></form>'
           : '<button class="newrow" data-act="newcat">+ Нова категорія</button>') +
@@ -816,7 +820,7 @@ else sync().then(opened);
     closeSheet(); render();
     if (isPay) showPayBanner(ref.id, mkey, rec.cents, cat.name);
   }
-  function choose(cat) { if (recat) doRecat(cat); else saveExpense(cat); }
+  function choose(cat) { var nc = $('#noteCat'); if (nc) draft.note = (nc.value || '').trim().slice(0, 120); if (recat) doRecat(cat); else saveExpense(cat); }
   function doRecat(cat) {
     var r = recat; recat = null;
     if (db && r) {
