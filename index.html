@@ -588,7 +588,7 @@ else sync().then(opened);
     for (var i = 0; i < LOGOS.length; i++) {
       if (LOGOS[i][0].test(n)) {
         return '<span class="ic logo ' + (cls || '') + '" style="background:' + esc(c) + '22;color:' + esc(c) + '">' + letter +
-          '<img loading="lazy" alt="" onerror="this.remove()" src="https://www.google.com/s2/favicons?domain=' + LOGOS[i][1] + '&sz=64"></span>';
+          '<img loading="lazy" alt="" onerror="this.remove()" src="' + (LOGOS[i][1].indexOf('data:') === 0 ? LOGOS[i][1] : 'https://www.google.com/s2/favicons?domain=' + LOGOS[i][1] + '&sz=64') + '"></span>';
       }
     }
     return '<span class="ic logo ' + (cls || '') + '" style="background:' + esc(c) + '22;color:' + esc(c) + '">' + letter + '</span>';
